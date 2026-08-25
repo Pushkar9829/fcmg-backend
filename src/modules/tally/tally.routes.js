@@ -15,5 +15,6 @@ router.post("/jobs/:id/fail", requireTallyApiKey, controller.fail);
 router.use(authenticate, authorize(ROLES.SUPER_ADMIN));
 router.post("/sync", controller.sync); // creates pending job for agent
 router.get("/jobs", controller.listJobs);
+router.get("/stock-items", controller.listStockItems);
 
 module.exports = router;

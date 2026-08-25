@@ -241,6 +241,33 @@ async function listJobs(query = {}) {
   return { items, total, page, limit };
 }
 
+/** Synced catalog rows that came from Tally (have tallyItemId). */
+async function listStockItems(query = {}) {
+  const page = Math.max(1, parseInt(query.page, 10) || 1);
+  const limit = Math.min(500, Math.max(1, parseInt(query.limit, 10) || 100));
+  const skip = (page - 1) * limit;
+  const filter = { tallyItemId: { $nin: [null, ""] } };
+  if (query.search) {
+    filter.$or = [
+      { name: { $regex: query.search, $options: "i" } },
+      { brand: { $regex: query.search, $options: "i" } },
+      { sku: { $regex: query.search, $options: "i" } },
+    ];
+  }
+  const { items, total } = await productRepository.list(filter, {
+    skip,
+    limit,
+    populateAdmin: true,
+  });
+  const { toAdminProduct } = require("../products/product.dto");
+  return {
+    items: items.map(toAdminProduct),
+    total,
+    page,
+    limit,
+  };
+}
+
 module.exports = {
   sync,
   syncStub,
@@ -249,5 +276,6 @@ module.exports = {
   ingest,
   failJob,
   listJobs,
+  listStockItems,
   normalizeItem,
 };

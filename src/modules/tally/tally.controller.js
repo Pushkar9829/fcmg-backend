@@ -45,4 +45,12 @@ async function listJobs(req, res, next) {
   }
 }
 
-module.exports = { sync, ingest, claim, fail, listJobs };
+async function listStockItems(req, res, next) {
+  try {
+    return ok(res, await tallyService.listStockItems(req.query));
+  } catch (err) {
+    next(err);
+  }
+}
+
+module.exports = { sync, ingest, claim, fail, listJobs, listStockItems };

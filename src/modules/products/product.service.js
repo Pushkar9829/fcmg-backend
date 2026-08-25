@@ -43,6 +43,9 @@ async function adminList(query = {}) {
   if (query.companyId) filter.companyId = query.companyId;
   if (query.category) filter.category = query.category;
   if (query.isActive !== undefined) filter.isActive = query.isActive === "true";
+  if (query.fromTally === "true" || query.fromTally === "1") {
+    filter.tallyItemId = { $nin: [null, ""] };
+  }
   if (query.search) {
     filter.$or = [
       { name: { $regex: query.search, $options: "i" } },
