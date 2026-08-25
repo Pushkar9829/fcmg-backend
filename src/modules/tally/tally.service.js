@@ -8,11 +8,7 @@ const { getPagination } = require("../../shared/pagination");
 const { PRODUCT_CATEGORIES } = require("../../config/constants");
 
 function normalizeItem(raw, defaults = {}) {
-  const companyCode = (
-    raw.companyCode ||
-    defaults.companyCode ||
-    ""
-  )
+  const companyCode = (raw.companyCode || defaults.companyCode || "")
     .toString()
     .trim()
     .toUpperCase();
@@ -49,14 +45,11 @@ function normalizeItem(raw, defaults = {}) {
   };
 }
 
-async function upsertItems(items, { actorId = null, ip, source = "sync" } = {}) {
-  const job = await tallyRepository.create({
-    status: "running",
-    startedBy: actorId || undefined,
-    startedAt: new Date(),
-    syncErrors: [],
-  });
-
+async function upsertItemsIntoJob(
+  job,
+  items,
+  { actorId = null, ip, source = "sync" } = {}
+) {
   const syncErrors = [];
   let companiesUpserted = 0;
   let productsUpserted = 0;
@@ -105,10 +98,11 @@ async function upsertItems(items, { actorId = null, ip, source = "sync" } = {}) 
       summary: { companiesUpserted, productsUpserted },
       syncErrors,
       finishedAt: new Date(),
+      startedAt: job.startedAt || new Date(),
     });
 
     await auditService.log({
-      actorId: actorId || undefined,
+      actorId: actorId || job.startedBy || undefined,
       action: source === "ingest" ? "TALLY_INGEST" : "TALLY_SYNC",
       entity: "TallySyncJob",
       entityId: job._id,
@@ -128,13 +122,56 @@ async function upsertItems(items, { actorId = null, ip, source = "sync" } = {}) 
   }
 }
 
-async function sync(actor, meta = {}) {
+/** Admin clicks Sync → create pending job for client agent (no auto pull). */
+async function requestSync(actor, meta = {}) {
+  const job = await tallyRepository.create({
+    status: "pending",
+    startedBy: actor._id,
+    syncErrors: [],
+  });
+
+  await auditService.log({
+    actorId: actor._id,
+    action: "TALLY_SYNC_REQUESTED",
+    entity: "TallySyncJob",
+    entityId: job._id,
+    after: { status: "pending" },
+    ip: meta.ip,
+  });
+
+  return job;
+}
+
+/** Optional: run stub adapter immediately (dev only). */
+async function syncStub(actor, meta = {}) {
+  const job = await tallyRepository.create({
+    status: "running",
+    startedBy: actor._id,
+    startedAt: new Date(),
+    syncErrors: [],
+  });
   const items = await tallyAdapter.fetchProducts();
-  return upsertItems(items, {
+  return upsertItemsIntoJob(job, items, {
     actorId: actor._id,
     ip: meta.ip,
-    source: "sync",
+    source: "stub",
   });
+}
+
+async function sync(actor, meta = {}) {
+  // Default admin Sync = request client agent (does not sync until agent runs)
+  return requestSync(actor, meta);
+}
+
+async function claimNext(_meta = {}) {
+  const job = await tallyRepository.claimNextPending();
+  if (!job) return null;
+  return {
+    id: job._id,
+    status: job.status,
+    companyHint: null,
+    createdAt: job.createdAt,
+  };
 }
 
 async function ingest(payload, meta = {}) {
@@ -163,10 +200,38 @@ async function ingest(payload, meta = {}) {
     )
   );
 
-  return upsertItems(normalized, {
-    actorId: null,
+  let job = null;
+  if (payload.jobId) {
+    job = await tallyRepository.findById(payload.jobId);
+    if (!job) throw new AppError("Sync job not found", 404);
+    if (job.status === "pending") {
+      job = await tallyRepository.updateById(job._id, {
+        status: "running",
+        startedAt: new Date(),
+      });
+    }
+  } else {
+    job = await tallyRepository.create({
+      status: "running",
+      startedAt: new Date(),
+      syncErrors: [],
+    });
+  }
+
+  return upsertItemsIntoJob(job, normalized, {
+    actorId: job.startedBy || null,
     ip: meta.ip,
     source: "ingest",
+  });
+}
+
+async function failJob(jobId, message) {
+  const job = await tallyRepository.findById(jobId);
+  if (!job) throw new AppError("Sync job not found", 404);
+  return tallyRepository.updateById(jobId, {
+    status: "failed",
+    syncErrors: [message || "Agent failed"],
+    finishedAt: new Date(),
   });
 }
 
@@ -176,4 +241,13 @@ async function listJobs(query = {}) {
   return { items, total, page, limit };
 }
 
-module.exports = { sync, ingest, listJobs, normalizeItem };
+module.exports = {
+  sync,
+  syncStub,
+  requestSync,
+  claimNext,
+  ingest,
+  failJob,
+  listJobs,
+  normalizeItem,
+};

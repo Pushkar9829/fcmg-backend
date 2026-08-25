@@ -6,11 +6,14 @@ const controller = require("./tally.controller");
 
 const router = express.Router();
 
-// Client agent pushes stock items with API key (no JWT)
+// Client agent (API key) — no JWT
 router.post("/ingest", requireTallyApiKey, controller.ingest);
+router.get("/claim", requireTallyApiKey, controller.claim);
+router.post("/jobs/:id/fail", requireTallyApiKey, controller.fail);
 
+// Super admin UI
 router.use(authenticate, authorize(ROLES.SUPER_ADMIN));
-router.post("/sync", controller.sync);
+router.post("/sync", controller.sync); // creates pending job for agent
 router.get("/jobs", controller.listJobs);
 
 module.exports = router;

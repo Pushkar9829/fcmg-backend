@@ -17,6 +17,26 @@ async function ingest(req, res, next) {
   }
 }
 
+async function claim(req, res, next) {
+  try {
+    const job = await tallyService.claimNext({ ip: req.ip });
+    return ok(res, job);
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function fail(req, res, next) {
+  try {
+    return ok(
+      res,
+      await tallyService.failJob(req.params.id, req.body?.message)
+    );
+  } catch (err) {
+    next(err);
+  }
+}
+
 async function listJobs(req, res, next) {
   try {
     return ok(res, await tallyService.listJobs(req.query));
@@ -25,4 +45,4 @@ async function listJobs(req, res, next) {
   }
 }
 
-module.exports = { sync, ingest, listJobs };
+module.exports = { sync, ingest, claim, fail, listJobs };

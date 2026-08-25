@@ -24,4 +24,17 @@ async function findById(id) {
   return TallySyncJob.findById(id).populate("startedBy", "name email");
 }
 
-module.exports = { create, updateById, list, findById };
+async function claimNextPending() {
+  return TallySyncJob.findOneAndUpdate(
+    { status: "pending" },
+    {
+      $set: {
+        status: "running",
+        startedAt: new Date(),
+      },
+    },
+    { sort: { createdAt: 1 }, new: true }
+  );
+}
+
+module.exports = { create, updateById, list, findById, claimNextPending };
