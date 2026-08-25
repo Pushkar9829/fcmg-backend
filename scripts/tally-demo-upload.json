@@ -1,0 +1,68 @@
+{
+  "source": "tally-demo",
+  "companyCode": "FRESHCO",
+  "companyName": "FreshCo Foods",
+  "exportedAt": "2026-08-25T16:00:00.000Z",
+  "items": [
+    {
+      "tallyItemId": "TALLY-DEMO-1001",
+      "sku": "FC-COLA-500",
+      "name": "Classic Cola 500ml",
+      "brand": "FreshCo",
+      "category": "Beverages",
+      "basePrice": 40,
+      "mrp": 45,
+      "unit": "pcs",
+      "companyCode": "FRESHCO",
+      "companyName": "FreshCo Foods"
+    },
+    {
+      "tallyItemId": "TALLY-DEMO-1002",
+      "sku": "FC-CHIPS-100",
+      "name": "Salted Chips 100g",
+      "brand": "FreshCo",
+      "category": "Snacks",
+      "basePrice": 20,
+      "mrp": 25,
+      "unit": "pcs",
+      "companyCode": "FRESHCO",
+      "companyName": "FreshCo Foods"
+    },
+    {
+      "tallyItemId": "TALLY-DEMO-1003",
+      "sku": "FC-MILK-1L",
+      "name": "Farm Fresh Milk 1L",
+      "brand": "FreshCo",
+      "category": "Dairy",
+      "basePrice": 62,
+      "mrp": 68,
+      "unit": "pcs",
+      "companyCode": "FRESHCO",
+      "companyName": "FreshCo Foods"
+    },
+    {
+      "tallyItemId": "TALLY-DEMO-2001",
+      "sku": "HC-DETER-1KG",
+      "name": "Power Wash Detergent 1kg",
+      "brand": "HomeCare",
+      "category": "Household",
+      "basePrice": 120,
+      "mrp": 145,
+      "unit": "pcs",
+      "companyCode": "HOMECARE",
+      "companyName": "HomeCare Essentials"
+    },
+    {
+      "tallyItemId": "TALLY-DEMO-2002",
+      "sku": "HC-SOAP-100",
+      "name": "Fresh Care Soap 100g",
+      "brand": "HomeCare",
+      "category": "Personal Care",
+      "basePrice": 28,
+      "mrp": 32,
+      "unit": "pcs",
+      "companyCode": "HOMECARE",
+      "companyName": "HomeCare Essentials"
+    }
+  ]
+}
